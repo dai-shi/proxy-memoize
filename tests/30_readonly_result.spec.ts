@@ -37,9 +37,13 @@ describe('read-only properties in the result', () => {
     expect(result.y.b.v).toBe(2);
   });
 
-  it('should recompute when the state changes', () => {
-    const fn = memoize((s: State) => Object.freeze({ v: s.a.v }));
-    expect(fn(state).v).toBe(1);
-    expect(fn({ ...state, a: { v: 3 } }).v).toBe(3);
+  it('should reuse the cache and recompute when the state changes', () => {
+    const fn = memoize((s: State) => Object.freeze({ a: s.a }));
+    const first = fn(state);
+    expect(first.a.v).toBe(1);
+    expect(fn({ ...state, b: { v: 4 } })).toBe(first);
+    const next = fn({ ...state, a: { v: 3 } });
+    expect(next).not.toBe(first);
+    expect(next.a.v).toBe(3);
   });
 });
