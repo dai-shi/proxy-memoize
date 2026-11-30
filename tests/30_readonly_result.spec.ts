@@ -27,7 +27,7 @@ describe('read-only properties in the result', () => {
     expect(fn(state).a.v).toBe(1);
   });
 
-  it('should still unwrap a frozen object nested in a plain object', () => {
+  it('should unwrap the writable siblings of a nested frozen object', () => {
     const fn = memoize((s: State) => ({
       x: s.a,
       y: Object.freeze({ b: s.b }),
@@ -45,5 +45,32 @@ describe('read-only properties in the result', () => {
     const next = fn({ ...state, a: { v: 3 } });
     expect(next).not.toBe(first);
     expect(next.a.v).toBe(3);
+  });
+
+  it('should not reuse a stale result after reading the frozen result', () => {
+    type Deep = { a: { v: number; n: { x: number } } };
+    const fn = memoize((s: Deep) => Object.freeze({ a: s.a }));
+    const first = fn({ a: { v: 1, n: { x: 1 } } });
+    // reading through the proxy left in the frozen result after the call
+    expect(first.a.v).toBe(1);
+    expect(first.a.n.x).toBe(1);
+    const nextState = { a: { v: 1, n: { x: 1 } } };
+    const next = fn(nextState);
+    expect(next).not.toBe(first);
+    expect(next.a.v).toBe(1);
+  });
+
+  it('should not reuse a stale result after reading a getter-only property', () => {
+    type Deep = { a: { v: number; n: { x: number } } };
+    const fn = memoize((s: Deep) => ({
+      get a() {
+        return s.a;
+      },
+    }));
+    const first = fn({ a: { v: 1, n: { x: 1 } } });
+    expect(first.a.v).toBe(1);
+    expect(first.a.n.x).toBe(1);
+    const next = fn({ a: { v: 1, n: { x: 1 } } });
+    expect(next).not.toBe(first);
   });
 });
