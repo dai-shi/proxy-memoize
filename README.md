@@ -301,13 +301,17 @@ const fn = memoize(obj => {
 ```
 
 We can't unwrap Set/Map or other non-plain objects.
-We also can't unwrap read-only properties, such as in frozen objects
-(`Object.freeze`) or getter-only properties. They are left as proxies,
-so the same object can be a proxy there and unwrapped in other places
-of the result, and they are not equal with `===`.
-The problem is when `obj.a` is an object (which will be wrapped with a proxy)
-and touching its property will record the usage, which leads to
-unexpected behavior.
+Read-only properties, such as properties of frozen objects
+(`Object.freeze`) or getter-only properties, may also retain proxies.
+
+Retained proxies have two limitations:
+
+- The same input object may appear as both a proxy and an unwrapped object
+  in the result, breaking referential equality (`===`).
+- Accessing properties of retained proxies after memoization can record
+  additional usage and lead to incorrect cache reuse, especially when
+  input objects are shared across multiple paths.
+
 If `obj.a` is a primitive value, there's no problem.
 
 There's no workaround.

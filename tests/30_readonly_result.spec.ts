@@ -47,7 +47,7 @@ describe('read-only properties in the result', () => {
     expect(next.a.v).toBe(3);
   });
 
-  it('should not reuse a stale result after reading the frozen result', () => {
+  it('should detect a new reference after reading a frozen result', () => {
     type Deep = { a: { v: number; n: { x: number } } };
     const fn = memoize((s: Deep) => Object.freeze({ a: s.a }));
     const first = fn({ a: { v: 1, n: { x: 1 } } });
@@ -60,7 +60,7 @@ describe('read-only properties in the result', () => {
     expect(next.a.v).toBe(1);
   });
 
-  it('should not reuse a stale result after reading a getter-only property', () => {
+  it('should detect a new reference after reading a getter', () => {
     type Deep = { a: { v: number; n: { x: number } } };
     const fn = memoize((s: Deep) => ({
       get a() {
